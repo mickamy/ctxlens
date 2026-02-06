@@ -88,13 +88,13 @@ var checkAnalyzers = []*analysis.Analyzer{
 func runCheck(patterns []string) error {
 	results, err := runner.Run(context.Background(), "", patterns, checkAnalyzers...)
 	if err != nil {
-		return err
+		return fmt.Errorf("running check: %w", err)
 	}
 
 	var count int
 	for _, r := range results {
 		for _, d := range r.Diagnostics {
-			fmt.Fprintf(os.Stdout, "%s: %s\n", d.Pos, d.Message)
+			fmt.Fprintf(os.Stdout, "%s: %s\n", d.Pos, d.Message) //nolint:errcheck // stdout
 			count++
 		}
 	}
@@ -108,7 +108,7 @@ func runCheck(patterns []string) error {
 func runTree(patterns []string) error {
 	results, err := runner.Run(context.Background(), "", patterns, ctxtree.Analyzer)
 	if err != nil {
-		return err
+		return fmt.Errorf("running tree: %w", err)
 	}
 
 	tree := mergeTree(results)
@@ -118,22 +118,27 @@ func runTree(patterns []string) error {
 	}
 
 	r := &report.TextReporter{}
-	return r.Report(os.Stdout, tree)
+	if err := r.Report(os.Stdout, tree); err != nil {
+		return fmt.Errorf("writing tree: %w", err)
+	}
+	return nil
 }
 
 func runDefault(patterns []string) error {
-	allAnalyzers := append(checkAnalyzers, ctxtree.Analyzer)
+	allAnalyzers := make([]*analysis.Analyzer, 0, len(checkAnalyzers)+1)
+	allAnalyzers = append(allAnalyzers, checkAnalyzers...)
+	allAnalyzers = append(allAnalyzers, ctxtree.Analyzer)
 
 	results, err := runner.Run(context.Background(), "", patterns, allAnalyzers...)
 	if err != nil {
-		return err
+		return fmt.Errorf("running default: %w", err)
 	}
 
 	// Print diagnostics
 	var count int
 	for _, r := range results {
 		for _, d := range r.Diagnostics {
-			fmt.Fprintf(os.Stdout, "%s: %s\n", d.Pos, d.Message)
+			fmt.Fprintf(os.Stdout, "%s: %s\n", d.Pos, d.Message) //nolint:errcheck // stdout
 			count++
 		}
 	}
@@ -149,7 +154,7 @@ func runDefault(patterns []string) error {
 		fmt.Println()
 		r := &report.TextReporter{}
 		if err := r.Report(os.Stdout, tree); err != nil {
-			return err
+			return fmt.Errorf("writing tree: %w", err)
 		}
 	}
 

@@ -28,8 +28,8 @@ var contextWithFuncs = map[string]bool{
 	"WithDeadlineCause": true,
 }
 
-func run(pass *analysis.Pass) (interface{}, error) {
-	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+func run(pass *analysis.Pass) (any, error) {
+	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector) //nolint:forcetypeassert // guaranteed by framework
 
 	nodeFilter := []ast.Node{
 		(*ast.AssignStmt)(nil),
@@ -40,7 +40,7 @@ func run(pass *analysis.Pass) (interface{}, error) {
 			return true
 		}
 
-		assign := n.(*ast.AssignStmt)
+		assign := n.(*ast.AssignStmt) //nolint:forcetypeassert // guaranteed by node filter
 
 		if len(assign.Lhs) < 2 || len(assign.Rhs) != 1 {
 			return true
@@ -91,7 +91,7 @@ func run(pass *analysis.Pass) (interface{}, error) {
 		return true
 	})
 
-	return nil, nil
+	return nil, nil //nolint:nilnil // analyzer convention
 }
 
 func enclosingFuncBody(stack []ast.Node) *ast.BlockStmt {

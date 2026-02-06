@@ -17,11 +17,6 @@ func NewTree() *ContextTree {
 	return &ContextTree{}
 }
 
-func (t *ContextTree) nextID() string {
-	t.seq++
-	return fmt.Sprintf("ctx#%d", t.seq)
-}
-
 // AddRoot creates a root context node and appends it to the tree.
 func (t *ContextTree) AddRoot(kind ContextKind, pos token.Position, funcName string) *ContextNode {
 	n := &ContextNode{
@@ -35,7 +30,9 @@ func (t *ContextTree) AddRoot(kind ContextKind, pos token.Position, funcName str
 }
 
 // AddChild creates a child context node under the given parent.
-func (t *ContextTree) AddChild(parent *ContextNode, kind ContextKind, pos token.Position, funcName string) *ContextNode {
+func (t *ContextTree) AddChild(
+	parent *ContextNode, kind ContextKind, pos token.Position, funcName string,
+) *ContextNode {
 	n := &ContextNode{
 		ID:       t.nextID(),
 		Kind:     kind,
@@ -47,14 +44,18 @@ func (t *ContextTree) AddChild(parent *ContextNode, kind ContextKind, pos token.
 }
 
 // AddChildWithTimeout creates a child context node with a timeout duration.
-func (t *ContextTree) AddChildWithTimeout(parent *ContextNode, kind ContextKind, pos token.Position, funcName string, timeout time.Duration) *ContextNode {
+func (t *ContextTree) AddChildWithTimeout(
+	parent *ContextNode, kind ContextKind, pos token.Position, funcName string, timeout time.Duration,
+) *ContextNode {
 	n := t.AddChild(parent, kind, pos, funcName)
 	n.Timeout = timeout
 	return n
 }
 
 // AddChildWithValue creates a child context node with a value key.
-func (t *ContextTree) AddChildWithValue(parent *ContextNode, pos token.Position, funcName string, valueKey string) *ContextNode {
+func (t *ContextTree) AddChildWithValue(
+	parent *ContextNode, pos token.Position, funcName string, valueKey string,
+) *ContextNode {
 	n := t.AddChild(parent, KindWithValue, pos, funcName)
 	n.ValueKey = valueKey
 	return n
@@ -75,4 +76,9 @@ func (t *ContextTree) Len() int {
 		return true
 	})
 	return count
+}
+
+func (t *ContextTree) nextID() string {
+	t.seq++
+	return fmt.Sprintf("ctx#%d", t.seq)
 }

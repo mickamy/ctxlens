@@ -16,7 +16,8 @@ func TestTextReporter_Report(t *testing.T) {
 	tree := graph.NewTree()
 	root := tree.AddRoot(graph.KindBackground, token.Position{Filename: "main.go", Line: 12}, "main")
 	cancel := tree.AddChild(root, graph.KindWithCancel, token.Position{Filename: "server.go", Line: 34}, "startServer")
-	tree.AddChildWithTimeout(cancel, graph.KindWithTimeout, token.Position{Filename: "handler.go", Line: 21}, "handleRequest", 5*time.Second)
+	tree.AddChildWithTimeout(cancel, graph.KindWithTimeout,
+		token.Position{Filename: "handler.go", Line: 21}, "handleRequest", 5*time.Second)
 	tree.AddChildWithValue(cancel, token.Position{Filename: "middleware.go", Line: 15}, "authMiddleware", "userIDKey")
 
 	var buf bytes.Buffer

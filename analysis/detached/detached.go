@@ -26,8 +26,8 @@ var rootContextFuncs = map[string]bool{
 	"TODO":       true,
 }
 
-func run(pass *analysis.Pass) (interface{}, error) {
-	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+func run(pass *analysis.Pass) (any, error) {
+	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector) //nolint:forcetypeassert // guaranteed by framework
 
 	nodeFilter := []ast.Node{
 		(*ast.CallExpr)(nil),
@@ -38,7 +38,7 @@ func run(pass *analysis.Pass) (interface{}, error) {
 			return true
 		}
 
-		call := n.(*ast.CallExpr)
+		call := n.(*ast.CallExpr) //nolint:forcetypeassert // guaranteed by node filter
 
 		name, ok := ctxcall.Name(pass.TypesInfo, call)
 		if !ok {
@@ -75,7 +75,7 @@ func run(pass *analysis.Pass) (interface{}, error) {
 		return true
 	})
 
-	return nil, nil
+	return nil, nil //nolint:nilnil // analyzer convention
 }
 
 func enclosingFunc(stack []ast.Node) (*ast.FuncDecl, *ast.FuncType) {
@@ -134,9 +134,7 @@ func hasContextProvider(pass *analysis.Pass, funcType *ast.FuncType) bool {
 }
 
 func providesContext(typ types.Type) bool {
-	mset := types.NewMethodSet(typ)
-	for i := range mset.Len() {
-		sel := mset.At(i)
+	for sel := range types.NewMethodSet(typ).Methods() {
 		if sel.Obj().Name() != "Context" {
 			continue
 		}

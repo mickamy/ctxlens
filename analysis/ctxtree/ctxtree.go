@@ -20,7 +20,7 @@ var Analyzer = &analysis.Analyzer{
 	Doc:        "builds a context derivation tree from context creation and wrapping calls",
 	Requires:   []*analysis.Analyzer{inspect.Analyzer},
 	Run:        run,
-	ResultType: reflect.TypeOf((*graph.ContextTree)(nil)),
+	ResultType: reflect.TypeFor[*graph.ContextTree](),
 }
 
 var rootContextFuncs = map[string]graph.ContextKind{
@@ -39,9 +39,9 @@ var derivedContextFuncs = map[string]graph.ContextKind{
 	"WithoutCancel":     graph.KindWithoutCancel,
 }
 
-func run(pass *analysis.Pass) (interface{}, error) {
+func run(pass *analysis.Pass) (any, error) {
 	tree := graph.NewTree()
-	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector)
+	insp := pass.ResultOf[inspect.Analyzer].(*inspector.Inspector) //nolint:forcetypeassert // guaranteed by framework
 
 	nodeFilter := []ast.Node{
 		(*ast.FuncDecl)(nil),
@@ -71,7 +71,9 @@ func run(pass *analysis.Pass) (interface{}, error) {
 	return tree, nil
 }
 
-func analyzeFunc(pass *analysis.Pass, tree *graph.ContextTree, body *ast.BlockStmt, funcName string) {
+func analyzeFunc(
+	pass *analysis.Pass, tree *graph.ContextTree, body *ast.BlockStmt, funcName string,
+) {
 	ctxMap := map[types.Object]*graph.ContextNode{}
 
 	ast.Inspect(body, func(n ast.Node) bool {
@@ -127,7 +129,9 @@ func analyzeFunc(pass *analysis.Pass, tree *graph.ContextTree, body *ast.BlockSt
 	})
 }
 
-func resolveParent(pass *analysis.Pass, call *ast.CallExpr, ctxMap map[types.Object]*graph.ContextNode) *graph.ContextNode {
+func resolveParent(
+	pass *analysis.Pass, call *ast.CallExpr, ctxMap map[types.Object]*graph.ContextNode,
+) *graph.ContextNode {
 	if len(call.Args) == 0 {
 		return nil
 	}
@@ -146,7 +150,9 @@ func resolveParent(pass *analysis.Pass, call *ast.CallExpr, ctxMap map[types.Obj
 }
 
 // mapLHS maps the first LHS variable of the assignment to the given node.
-func mapLHS(pass *analysis.Pass, assign *ast.AssignStmt, ctxMap map[types.Object]*graph.ContextNode, node *graph.ContextNode) {
+func mapLHS(
+	pass *analysis.Pass, assign *ast.AssignStmt, ctxMap map[types.Object]*graph.ContextNode, node *graph.ContextNode,
+) {
 	if len(assign.Lhs) == 0 {
 		return
 	}

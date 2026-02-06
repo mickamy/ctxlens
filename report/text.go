@@ -15,11 +15,11 @@ func (r *TextReporter) Report(w io.Writer, tree *graph.ContextTree) error {
 	for i, root := range tree.Roots {
 		if i > 0 {
 			if _, err := fmt.Fprintln(w); err != nil {
-				return err
+				return fmt.Errorf("writing separator: %w", err)
 			}
 		}
 		if err := writeNode(w, root, "", true); err != nil {
-			return err
+			return err // already wrapped
 		}
 	}
 	return nil
@@ -38,7 +38,7 @@ func writeNode(w io.Writer, node *graph.ContextNode, prefix string, isLast bool)
 	}
 
 	if _, err := fmt.Fprintln(w, line); err != nil {
-		return err
+		return fmt.Errorf("writing node: %w", err)
 	}
 
 	childPrefix := prefix

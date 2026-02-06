@@ -19,12 +19,14 @@ type Diagnostic struct {
 type PackageResult struct {
 	PkgPath     string
 	Diagnostics []Diagnostic
-	Results     map[*analysis.Analyzer]interface{}
+	Results     map[*analysis.Analyzer]any
 }
 
 // Run loads the packages matching patterns and runs the given analyzers.
 // dir is the working directory for package resolution (empty means current directory).
-func Run(ctx context.Context, dir string, patterns []string, analyzers ...*analysis.Analyzer) ([]*PackageResult, error) {
+func Run(
+	ctx context.Context, dir string, patterns []string, analyzers ...*analysis.Analyzer,
+) ([]*PackageResult, error) {
 	cfg := &packages.Config{
 		Context: ctx,
 		Dir:     dir,
@@ -42,7 +44,7 @@ func Run(ctx context.Context, dir string, patterns []string, analyzers ...*analy
 	var results []*PackageResult
 	for _, pkg := range pkgs {
 		if len(pkg.Errors) > 0 {
-			return nil, fmt.Errorf("package %s: %s", pkg.PkgPath, pkg.Errors[0])
+			return nil, fmt.Errorf("package %s: %w", pkg.PkgPath, pkg.Errors[0])
 		}
 
 		r, err := runOnPackage(pkg, sorted)
@@ -56,11 +58,11 @@ func Run(ctx context.Context, dir string, patterns []string, analyzers ...*analy
 }
 
 func runOnPackage(pkg *packages.Package, analyzers []*analysis.Analyzer) (*PackageResult, error) {
-	analyzerResults := map[*analysis.Analyzer]interface{}{}
+	analyzerResults := map[*analysis.Analyzer]any{}
 	var diagnostics []Diagnostic
 
 	for _, a := range analyzers {
-		resultOf := make(map[*analysis.Analyzer]interface{}, len(a.Requires))
+		resultOf := make(map[*analysis.Analyzer]any, len(a.Requires))
 		for _, dep := range a.Requires {
 			resultOf[dep] = analyzerResults[dep]
 		}

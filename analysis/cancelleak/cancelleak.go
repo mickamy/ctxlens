@@ -7,6 +7,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+
+	"github.com/mickamy/ctxlens/internal/ctxcall"
 )
 
 // Analyzer reports context cancel functions that are not called or deferred.
@@ -49,10 +51,16 @@ func run(pass *analysis.Pass) (interface{}, error) {
 			return true
 		}
 
-		funcName, ok := contextWithFuncName(pass, call)
+		name, ok := ctxcall.Name(pass.TypesInfo, call)
 		if !ok {
 			return true
 		}
+
+		if !contextWithFuncs[name] {
+			return true
+		}
+
+		funcName := "context." + name
 
 		cancelIdent, ok := assign.Lhs[1].(*ast.Ident)
 		if !ok {
@@ -84,38 +92,6 @@ func run(pass *analysis.Pass) (interface{}, error) {
 	})
 
 	return nil, nil
-}
-
-func contextWithFuncName(pass *analysis.Pass, call *ast.CallExpr) (string, bool) {
-	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok {
-		return "", false
-	}
-
-	ident, ok := sel.X.(*ast.Ident)
-	if !ok {
-		return "", false
-	}
-
-	obj := pass.TypesInfo.ObjectOf(ident)
-	if obj == nil {
-		return "", false
-	}
-
-	pkgName, ok := obj.(*types.PkgName)
-	if !ok {
-		return "", false
-	}
-
-	if pkgName.Imported().Path() != "context" {
-		return "", false
-	}
-
-	if !contextWithFuncs[sel.Sel.Name] {
-		return "", false
-	}
-
-	return "context." + sel.Sel.Name, true
 }
 
 func enclosingFuncBody(stack []ast.Node) *ast.BlockStmt {

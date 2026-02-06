@@ -8,6 +8,8 @@ import (
 	"golang.org/x/tools/go/analysis"
 	"golang.org/x/tools/go/analysis/passes/inspect"
 	"golang.org/x/tools/go/ast/inspector"
+
+	"github.com/mickamy/ctxlens/internal/ctxcall"
 )
 
 // Analyzer reports context.Background() and context.TODO() usage
@@ -38,10 +40,16 @@ func run(pass *analysis.Pass) (interface{}, error) {
 
 		call := n.(*ast.CallExpr)
 
-		funcName, ok := rootContextCallName(pass, call)
+		name, ok := ctxcall.Name(pass.TypesInfo, call)
 		if !ok {
 			return true
 		}
+
+		if !rootContextFuncs[name] {
+			return true
+		}
+
+		funcName := "context." + name + "()"
 
 		funcDecl, funcType := enclosingFunc(stack)
 		if funcType == nil {
@@ -68,38 +76,6 @@ func run(pass *analysis.Pass) (interface{}, error) {
 	})
 
 	return nil, nil
-}
-
-func rootContextCallName(pass *analysis.Pass, call *ast.CallExpr) (string, bool) {
-	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok {
-		return "", false
-	}
-
-	ident, ok := sel.X.(*ast.Ident)
-	if !ok {
-		return "", false
-	}
-
-	obj := pass.TypesInfo.ObjectOf(ident)
-	if obj == nil {
-		return "", false
-	}
-
-	pkgName, ok := obj.(*types.PkgName)
-	if !ok {
-		return "", false
-	}
-
-	if pkgName.Imported().Path() != "context" {
-		return "", false
-	}
-
-	if !rootContextFuncs[sel.Sel.Name] {
-		return "", false
-	}
-
-	return "context." + sel.Sel.Name + "()", true
 }
 
 func enclosingFunc(stack []ast.Node) (*ast.FuncDecl, *ast.FuncType) {
